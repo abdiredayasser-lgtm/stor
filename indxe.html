@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>متجري الأنيق</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* ================= المتغيرات والألوان ================= */
+        :root {
+            --bg-color: #f4f6f9;
+            --text-color: #2b2d42;
+            --text-muted: #8d99ae;
+            --card-bg: #ffffff;
+            --primary-color: #6c5ce7; /* بنفسجي هادئ */
+            --primary-hover: #5b4bc4;
+            --nav-bg: #ffffff;
+            --border-color: #edf2f4;
+            --shadow: 0 4px 15px rgba(0,0,0,0.05);
+            --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #121212;
+            --text-color: #e0e0e0;
+            --text-muted: #9e9e9e;
+            --card-bg: #1e1e1e;
+            --nav-bg: #1e1e1e;
+            --border-color: #333333;
+            --shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        /* ================= الأساسيات ================= */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Cairo', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overflow-x: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* ================= شاشة التحميل ================= */
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: var(--bg-color);
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease;
+        }
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid var(--border-color);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* ================= إدارة الصفحات (SPA) ================= */
+        .app-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .view {
+            position: absolute;
+            inset: 0;
+            padding: 20px;
+            padding-bottom: 80px; /* مساحة للشريط السفلي */
+            overflow-y: auto;
+            opacity: 0;
+            transform: translateX(-20px);
+            pointer-events: none;
+            transition: var(--transition);
+            z-index: 1;
+        }
+
+        .view.active {
+            opacity: 1;
+            transform: translateX(0);
+            pointer-events: auto;
+            z-index: 10;
+        }
+
+        /* ================= العناوين ================= */
+        .header-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* ================= شبكة المنتجات ================= */
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 15px;
+        }
+
+        .product-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .product-card:active {
+            transform: scale(0.96);
+        }
+
+        .product-img {
+            width: 100%;
+            height: 140px;
+            object-fit: cover;
+        }
+
+        .product-info {
+            padding: 12px;
+        }
+
+        .product-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .product-price {
+            color: var(--primary-color);
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        /* ================= صفحة تفاصيل المنتج ================= */
+        #details-img {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+        }
+        
+        .btn-back {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            cursor: pointer;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+        .btn-primary:active { background: var(--primary-hover); }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        /* ================= الإعدادات والمطور ================= */
+        .settings-item {
+            background: var(--card-bg);
+            padding: 15px 20px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            box-shadow: var(--shadow);
+        }
+
+        /* Toggle Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 28px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--primary-color); }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        /* نماذج الإدخال */
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; margin-bottom: 5px; font-weight: 600;}
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            background: var(--bg-color);
+            color: var(--text-color);
+            font-size: 1rem;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        /* ================= شريط التنقل السفلي ================= */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--nav-bg);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+            z-index: 100;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.8rem;
+            gap: 5px;
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .nav-item i { font-size: 1.2rem; }
+        .nav-item.active { color: var(--primary-color); }
+        
+    </style>
+</head>
+<body>
+
+    <div id="loader">
+        <div class="spinner"></div>
+    </div>
+
+    <div class="app-container">
+        
+        <div id="view-home" class="view active">
+            <div class="header-title">
+                <i class="fa-solid fa-store"></i> اكتشف منتجاتنا
+            </div>
+            <div class="products-grid" id="products-container">
+                </div>
+        </div>
+
+        <div id="view-details" class="view">
+            <button class="btn-back" onclick="navigate('view-home')">
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+            <img id="details-img" src="" alt="Product">
+            <h2 id="details-title" style="margin-bottom: 10px;"></h2>
+            <div class="product-price" id="details-price" style="font-size: 1.5rem; margin-bottom: 15px;"></div>
+            <p id="details-desc" style="color: var(--text-muted); line-height: 1.6;"></p>
+            
+            <div class="action-buttons">
+                <button class="btn btn-primary"><i class="fa-solid fa-credit-card"></i> شراء الآن</button>
+                <button class="btn btn-outline"><i class="fa-solid fa-cart-plus"></i> للسلة</button>
+            </div>
+        </div>
+
+        <div id="view-settings" class="view">
+            <div class="header-title">
+                <i class="fa-solid fa-gear"></i> الإعدادات
+            </div>
+            
+            <div class="settings-item">
+                <span><i class="fa-solid fa-moon"></i> الوضع الليلي</span>
+                <label class="switch">
+                    <input type="checkbox" id="dark-mode-toggle" onchange="toggleDarkMode()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            
+            <div class="settings-item" onclick="navigate('view-dev-login')" style="cursor: pointer;">
+                <span><i class="fa-solid fa-code"></i> خيارات المطور</span>
+                <i class="fa-solid fa-chevron-left" style="color: var(--text-muted);"></i>
+            </div>
+            
+            <div class="settings-item" style="justify-content: center; color: var(--text-muted); font-size: 0.9rem;">
+                الإصدار 1.0.0
+            </div>
+        </div>
+
+        <div id="view-dev-login" class="view">
+            <button class="btn-back" onclick="navigate('view-settings')">
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+            <div class="header-title">الوصول السري</div>
+            <p style="margin-bottom: 20px; color: var(--text-muted);">أدخل كود المطور للوصول للوحة التعديل.</p>
+            
+            <div class="input-group">
+                <input type="password" id="dev-password" class="form-control" placeholder="أدخل الكود (1234)">
+            </div>
+            <button class="btn btn-primary" style="width: 100%;" onclick="checkDevPassword()">دخول</button>
+            <p id="login-error" style="color: red; margin-top: 10px; display: none;">الكود خاطئ!</p>
+        </div>
+
+        <div id="view-dev-dash" class="view">
+            <button class="btn-back" onclick="navigate('view-settings')">
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+            <div class="header-title"><i class="fa-solid fa-pen-to-square"></i> تعديل المنتجات</div>
+            
+            <div class="input-group">
+                <label>اختر المنتج للتعديل:</label>
+                <select id="dev-product-select" class="form-control" onchange="loadProductToEdit()">
+                    </select>
+            </div>
+
+            <div class="input-group">
+                <label>اسم المنتج:</label>
+                <input type="text" id="edit-name" class="form-control">
+            </div>
+            <div class="input-group">
+                <label>السعر ($):</label>
+                <input type="number" id="edit-price" class="form-control">
+            </div>
+            <div class="input-group">
+                <label>رابط الصورة:</label>
+                <input type="text" id="edit-image" class="form-control">
+            </div>
+            <div class="input-group">
+                <label>الوصف:</label>
+                <textarea id="edit-desc" class="form-control" rows="3"></textarea>
+            </div>
+            
+            <button class="btn btn-primary" style="width: 100%; margin-top: 10px;" onclick="saveProductChanges()">
+                حفظ التعديلات
+            </button>
+            <p id="save-msg" style="color: green; margin-top: 10px; display: none; text-align: center;">تم الحفظ بنجاح!</p>
+        </div>
+
+        <nav class="bottom-nav">
+            <div class="nav-item active" id="nav-home" onclick="navigate('view-home')">
+                <i class="fa-solid fa-house"></i>
+                <span>الرئيسية</span>
+            </div>
+            <div class="nav-item">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <span>بحث</span>
+            </div>
+            <div class="nav-item">
+                <i class="fa-solid fa-cart-shopping"></i>
+                <span>السلة</span>
+            </div>
+            <div class="nav-item" id="nav-settings" onclick="navigate('view-settings')">
+                <i class="fa-solid fa-user"></i>
+                <span>حسابي</span>
+            </div>
+        </nav>
+        
+    </div>
+
+    <script>
+        // --- البيانات الوهمية للمنتجات ---
+        let products = [
+            { id: 1, name: "سماعات بلوتوث Pro", price: 45, image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&q=80", desc: "سماعات رأس لاسلكية بخاصية عزل الضوضاء وصوت نقي جداً يناسب المحترفين." },
+            { id: 2, name: "ساعة ذكية Fit", price: 120, image: "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=500&q=80", desc: "ساعة رياضية تتبع نبضات القلب والنشاط اليومي ببطارية تدوم لأسبوع." },
+            { id: 3, name: "كاميرا Vintage", price: 250, image: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=500&q=80", desc: "كاميرا كلاسيكية للمصورين المحترفين والهواة بتصميم أنيق ومميز." },
+            { id: 4, name: "حذاء رياضي", price: 85, image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&q=80", desc: "حذاء مريح وخفيف الوزن مناسب للجري والاستخدام اليومي." },
+            { id: 5, name: "نظارة شمسية", price: 30, image: "https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=500&q=80", desc: "نظارة عصرية لحماية العين من الأشعة فوق البنفسجية." },
+            { id: 6, name: "حقيبة ظهر", price: 55, image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=500&q=80", desc: "حقيبة ظهر عملية تتسع للابتوب وأغراضك اليومية مضادة للماء." }
+        ];
+
+        // --- إخفاء شاشة التحميل ---
+        window.onload = () => {
+            setTimeout(() => {
+                document.getElementById('loader').style.opacity = '0';
+                setTimeout(() => document.getElementById('loader').style.display = 'none', 500);
+            }, 800);
+            
+            initTheme();
+            renderProducts();
+        };
+
+        // --- نظام التنقل بين الصفحات ---
+        function navigate(viewId) {
+            // إخفاء كل الصفحات
+            document.querySelectorAll('.view').forEach(view => {
+                view.classList.remove('active');
+            });
+            // إظهار الصفحة المطلوبة
+            document.getElementById(viewId).classList.add('active');
+
+            // تحديث الشريط السفلي
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            if(viewId === 'view-home') document.getElementById('nav-home').classList.add('active');
+            if(viewId === 'view-settings' || viewId.startsWith('view-dev')) document.getElementById('nav-settings').classList.add('active');
+        }
+
+        // --- عرض المنتجات في الرئيسية ---
+        function renderProducts() {
+            const container = document.getElementById('products-container');
+            container.innerHTML = '';
+            
+            products.forEach(product => {
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.onclick = () => openDetails(product.id);
+                
+                card.innerHTML = `
+                    <img src="${product.image}" class="product-img" loading="lazy" alt="${product.name}">
+                    <div class="product-info">
+                        <div class="product-title">${product.name}</div>
+                        <div class="product-price">$${product.price}</div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            
+            // تحديث قائمة المطور أيضاً
+            updateDevSelect();
+        }
+
+        // --- فتح تفاصيل المنتج ---
+        function openDetails(id) {
+            const product = products.find(p => p.id === id);
+            if(!product) return;
+            
+            document.getElementById('details-img').src = product.image;
+            document.getElementById('details-title').innerText = product.name;
+            document.getElementById('details-price').innerText = `$${product.price}`;
+            document.getElementById('details-desc').innerText = product.desc;
+            
+            navigate('view-details');
+        }
+
+        // --- الوضع الليلي (Dark Mode) ---
+        function initTheme() {
+            const isDark = localStorage.getItem('darkMode') === 'true';
+            document.getElementById('dark-mode-toggle').checked = isDark;
+            if(isDark) document.body.setAttribute('data-theme', 'dark');
+        }
+
+        function toggleDarkMode() {
+            const isDark = document.getElementById('dark-mode-toggle').checked;
+            if(isDark) {
+                document.body.setAttribute('data-theme', 'dark');
+                localStorage.setItem('darkMode', 'true');
+            } else {
+                document.body.removeAttribute('data-theme');
+                localStorage.setItem('darkMode', 'false');
+            }
+        }
+
+        // --- خيارات المطور ---
+        function checkDevPassword() {
+            const pass = document.getElementById('dev-password').value;
+            if(pass === '1234') {
+                document.getElementById('login-error').style.display = 'none';
+                document.getElementById('dev-password').value = '';
+                navigate('view-dev-dash');
+                loadProductToEdit(); // تحميل أول منتج تلقائياً
+            } else {
+                document.getElementById('login-error').style.display = 'block';
+            }
+        }
+
+        function updateDevSelect() {
+            const select = document.getElementById('dev-product-select');
+            select.innerHTML = '';
+            products.forEach(p => {
+                const option = document.createElement('option');
+                option.value = p.id;
+                option.textContent = p.name;
+                select.appendChild(option);
+            });
+        }
+
+        function loadProductToEdit() {
+            const id = parseInt(document.getElementById('dev-product-select').value);
+            const product = products.find(p => p.id === id);
+            
+            if(product) {
+                document.getElementById('edit-name').value = product.name;
+                document.getElementById('edit-price').value = product.price;
+                document.getElementById('edit-image').value = product.image;
+                document.getElementById('edit-desc').value = product.desc;
+            }
+        }
+
+        function saveProductChanges() {
+            const id = parseInt(document.getElementById('dev-product-select').value);
+            const index = products.findIndex(p => p.id === id);
+            
+            if(index !== -1) {
+                products[index].name = document.getElementById('edit-name').value;
+                products[index].price = parseFloat(document.getElementById('edit-price').value);
+                products[index].image = document.getElementById('edit-image').value;
+                products[index].desc = document.getElementById('edit-desc').value;
+                
+                // تحديث واجهة المتجر الرئيسية
+                renderProducts();
+                
+                // إظهار رسالة نجاح مؤقتة
+                const msg = document.getElementById('save-msg');
+                msg.style.display = 'block';
+                setTimeout(() => msg.style.display = 'none', 2000);
+            }
+        }
+    </script>
+</body>
+</html>
